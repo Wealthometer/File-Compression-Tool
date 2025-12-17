@@ -1,0 +1,335 @@
+Debug Build
+......
+make debug
+
+Clean Build
+..........
+make clean && make
+
+Installation
+System-wide Installation
+............
+sudo make install
+
+Uninstallation
+..........
+sudo make uninstall
+
+Usage
+Basic Commands
+
+# Show help
+./hcompress help
+./hcompress --help
+./hcompress -h
+
+# Show version
+./hcompress version
+./hcompress --version
+./hcompress -v
+
+# Compress a file
+./hcompress compress input.txt output.huff
+
+# Decompress a file
+./hcompress decompress input.huff output.txt
+Examples
+Compress a text file:
+
+./hcompress compress document.txt compressed.huff
+Decompress a file:
+
+./hcompress decompress compressed.huff restored.txt
+Compress a binary file:
+
+./hcompress compress image.jpg image.jpg.huff
+Check compression ratio:
+
+./hcompress compress large_file.bin compressed.bin.huff
+Testing
+Run the built-in test suite:
+
+make test
+Output will show:
+
+Test file creation
+Compression process
+Decompression process
+Verification that files match
+File size comparison
+
+File Format Specification
+Compressed files (.huff) have this structure:
+
+text
+[Header - 16 bytes]
+    Magic Number: "HUFF" (4 bytes)
+    Original Size: uint32_t (4 bytes)
+    Compressed Size: uint32_t (4 bytes)
+    Tree Size: uint32_t (4 bytes)
+    Padding Info: uint8_t (1 byte)
+    Reserved: 3 bytes
+
+[Huffman Tree - Variable size]
+    Serialized binary tree structure
+    Leaf nodes: Marker(0) + Byte value
+    Internal nodes: Marker(1)
+
+[Compressed Data - Variable size]
+    Bit stream of Huffman codes
+    Last byte padded if necessary
+Algorithm Details
+Huffman Coding
+Frequency Analysis: Count occurrence of each byte in input
+
+Tree Building: Create priority queue (min-heap) of nodes
+
+Code Generation: Build Huffman tree by merging smallest nodes
+
+Encoding: Assign variable-length codes (shorter for frequent bytes)
+
+Serialization: Store tree + compressed data
+
+Complexity
+Time: O(n log n) for compression, O(n) for decompression
+
+Space: O(k) where k is alphabet size (256 for bytes)
+
+Advanced Usage
+Memory Checking
+..........
+make valgrind
+
+Static Analysis
+.............
+make analyze
+
+Custom Build Flags
+
+CC=clang CFLAGS="-O3 -march=native" make clean all
+
+Troubleshooting
+Common Issues
+"Cannot open input file"
+Check file permissions
+Verify file exists
+Use absolute paths if needed
+"Invalid compressed file format"
+File may be corrupted
+Not a valid .huff file
+Try decompressing original file
+Memory errors
+Run make clean && make
+Use make valgrind to check leaks
+Poor compression ratio
+Huffman works best on text files
+Already compressed files (ZIP, JPEG) won't compress further
+Small files may not show significant compression
+Performance Tips
+or large files: System has enough RAM (uses ~2x file size temporarily)
+For binary files: Expect moderate compression (20-40%)
+For text files: Expect good compression (40-60%)
+Multiple files: Compress individually or use tar first
+Extending the Tool
+
+Adding New Features
+Parallel Compression: Use pthreads for multi-threading
+Multiple Algorithms: Add LZW or Deflate options
+Progress Bar: Show compression progress
+Encryption: Add AES encryption layer
+Directory Support: Recursive directory compression
+
+Code Structure
+text
+hcompress/
+├── main.c          # Command-line interface
+├── compressor.c    # Core compression logic
+├── compressor.h    # Header file
+├── Makefile       # Build system
+└── README.md      # Documentation
+Contributing
+Fork the repository
+
+Create a feature branch
+Make changes with tests
+
+Submit pull request
+
+License
+MIT License - See LICENSE file for details
+
+Acknowledgments
+David A. Huffman for the Huffman coding algorithm
+
+The C programming community
+
+Open source compression libraries for inspiration
+
+Support
+For issues, questions, or feature requests:
+
+Check the troubleshooting section
+
+Review the algorithm documentation
+
+Submit a GitHub issue
+
+Happy Compressing! 🗜️
+
+text
+
+## **4. Important Fixes in compressor.c**
+
+Here are the key fixes needed in `compressor.c`:
+
+```c
+// Fix in compressFile() function - Add missing header update
+// After writing the tree, update the header position
+long headerPos = ftell(output);
+fseek(output, 0, SEEK_SET);
+fwrite(&header, sizeof(header), 1, output);
+fseek(output, headerPos, SEEK_SET);
+c
+// Fix in decompressFile() function - Handle padding properly
+// After the main decompression loop, add:
+if (header.padding > 0) {
+    // Skip padding bits if any
+    // (already handled by checking bytesWritten < header.original_size)
+}
+5. Building and Testing Complete System
+Step-by-Step Setup:
+Create the project directory:
+
+
+mkdir hcompress
+cd hcompress
+Create all files:
+
+
+# Create header file
+cat > compressor.h << 'EOF'
+#ifndef COMPRESSOR_H
+#define COMPRESSOR_H
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+// ... [paste the complete compressor.h content from above] ...
+#endif // COMPRESSOR_H
+EOF
+
+# Create compressor.c
+cat > compressor.c << 'EOF'
+#include "compressor.h"
+#include <limits.h>
+
+// ... [paste the complete compressor.c content] ...
+EOF
+
+# Create main.c
+cat > main.c << 'EOF'
+#include "compressor.h"
+#include <stdio.h>
+#include <string.h>
+
+// ... [paste the complete main.c content] ...
+EOF
+
+# Create Makefile
+cat > Makefile << 'EOF'
+# ... [paste the complete Makefile content] ...
+EOF
+
+# Create README.md
+cat > README.md << 'EOF'
+# ... [paste the complete README.md content] ...
+EOF
+Build the project:
+
+
+make
+Test it:
+
+
+# Test basic functionality
+make test
+
+# Test with a real file
+echo "Hello, World! This is a test of Huffman compression." > hello.txt
+./hcompress compress hello.txt hello.huff
+./hcompress decompress hello.huff hello_restored.txt
+diff hello.txt hello_restored.txt && echo "Success!"
+Check compression:
+
+
+ls -lh hello.txt hello.huff
+6. Additional Helper Script
+Create a run_examples.sh script:
+
+
+#!/bin/bash
+# run_examples.sh
+
+echo "=== File Compression Tool Examples ==="
+echo ""
+
+# 1. Create various test files
+echo "1. Creating test files..."
+echo "Simple text" > simple.txt
+echo -e "Line 1\nLine 2\nLine 3" > multiline.txt
+head -c 1024 /dev/urandom > random.bin
+echo "Done."
+
+# 2. Compress each
+echo ""
+echo "2. Compressing files..."
+./hcompress compress simple.txt simple.huff
+./hcompress compress multiline.txt multiline.huff
+./hcompress compress random.bin random.huff
+
+# 3. Show sizes
+echo ""
+echo "3. File sizes:"
+echo "Text files:"
+ls -lh simple.* multiline.*
+echo ""
+echo "Binary file:"
+ls -lh random.*
+
+# 4. Decompress and verify
+echo ""
+echo "4. Decompressing and verifying..."
+./hcompress decompress simple.huff simple_restored.txt
+./hcompress decompress multiline.huff multiline_restored.txt
+./hcompress decompress random.huff random_restored.bin
+
+# 5. Verify integrity
+echo ""
+echo "5. Verification:"
+if diff simple.txt simple_restored.txt >/dev/null; then
+    echo "✓ simple.txt: OK"
+else
+    echo "✗ simple.txt: FAILED"
+fi
+
+if diff multiline.txt multiline_restored.txt >/dev/null; then
+    echo "✓ multiline.txt: OK"
+else
+    echo "✗ multiline.txt: FAILED"
+fi
+
+if cmp random.bin random_restored.bin >/dev/null; then
+    echo "✓ random.bin: OK"
+else
+    echo "✗ random.bin: FAILED"
+fi
+
+echo ""
+echo "=== All examples completed ==="
+Make it executable:
+
+
+chmod +x run_examples.sh
+./run_examples.sh
